@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Powered Live Search</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .error {
+            color: #e74c3c; font-weight: bold;
+        }
+        #search {
+            width: 100%;
+            padding: 10px;
+            font-size: 1rem;
+            margin-bottom: 20px;
+        }
+        #results {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <h1>API Powered Live Search</h1>
+    <input id="search" placeholder="Search..." type="text">
+    <p id="count"></p>
+    <div id="results"></div>
+
+    <script>
+    // A place to store the search results
+    let allUsers = [];
+    
+    // DOM elements we will interact with
+    const searchInput = document.querySelector("#search");
+    const results = document.querySelector("#results");
+    const count = document.querySelector("#count");
+
+    async function fetchUsers() {
+        // Show loading message
+        results.innerHTML = "<p class='loading'>Loading...</p>";
+        count.textContent = "Fetching... Please wait.";
+
+        try {
+            const response = await fetch("https://jsonplaceholder.typicode.com/users");
+
+            if (!response.ok) {
+                throw new Error("Error occurred while fetching users.");
+            }
+
+            allUsers = await response.json();
+            renderUsers(allUsers);
+
+        } catch (error) {
+            // Catches any errors that occur during the fetch operation
+            results.innerHTML = `<p class='error'>Error: ${error.message}</p>`;
+            count.textContent = `Error occurred while fetching users.`;
+        } 
+    }
+
+    function renderUsers(users) {
+        if (users.length === 0) {
+            results.innerHTML = "<p>No users found.</p>";
+            count.textContent = "No users found.";
+            return;
+        }
+
+        const data = users.map(user => `
+            <div class="card">
+                <h3>${user.name}</h3>
+                <p>${user.email}</p>
+                <p>${user.company.name}</p>
+            </div>
+        `).join("");
+
+        results.innerHTML = data;
+        count.textContent = `Showing ${users.length} of ${allUsers.length} users`;
+    }
+    fetchUsers();
+
+    // Add event listener for live search
+    searchInput.addEventListener("input", (event) => {
+        const query = event.target.value.trim().toLowerCase();
+        const filteredUsers = allUsers.filter(user => 
+            user.name.toLowerCase().includes(query) ||
+            user.email.toLowerCase().includes(query)
+        );
+        renderUsers(filteredUsers);
+    });
+    </script>
+</body>
+</html>
